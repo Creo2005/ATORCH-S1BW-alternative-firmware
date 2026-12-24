@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -24,7 +25,7 @@ import org.json.*;
 public class MainActivity extends Activity implements Device.Listener {
     private WebView web;
     private Device dev;
-    private boolean loaded;
+    private boolean loaded, english;
     private String saving;
     private static final HashMap<String, JSONObject> sums = new HashMap<>();
 
@@ -46,12 +47,21 @@ public class MainActivity extends Activity implements Device.Listener {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { loaded = false; web = null; recreate(); return true; }
         });
-        web.loadUrl("file:///android_asset/index.html");
+        page("");
         setContentView(web);
     }
 
+    /** the page of the chosen language, open at the given tab */
+    private void page(String tab) {
+        english = Lang.en;
+        loaded = false;
+        web.loadUrl("file:///android_asset/" + (english ? "en" : "uk") + ".html" + (tab.isEmpty() ? "" : "#" + tab));
+    }
+    private void speak() { dev.speak(); if (web != null && english != Lang.en) page(""); }                       // the language of the phone may have changed
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); speak(); }
+
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("saving", saving); }
-    @Override protected void onStart() { super.onStart(); dev.listener = this; if (loaded) all(); dev.seen(true); }
+    @Override protected void onStart() { super.onStart(); speak(); dev.listener = this; if (loaded) all(); dev.seen(true); }
     @Override protected void onStop() { if (dev.listener == this) dev.listener = null; dev.seen(false); super.onStop(); }
     @Override protected void onDestroy() { if (web != null) web.destroy(); web = null; super.onDestroy(); }
     @Override public void onBackPressed() {
@@ -64,7 +74,7 @@ public class MainActivity extends Activity implements Device.Listener {
     // ---- from Device
     private void all() { js("hist", history()); recording(); values(null); state(); }
     @Override public void state() {
-        try { js("state", new JSONObject().put("s", dev.state).put("n", dev.note).put("k", dev.key() != null)); } catch (JSONException ignored) { }
+        try { js("state", new JSONObject().put("s", dev.state).put("n", dev.note).put("k", dev.key() != null).put("l", dev.language())); } catch (JSONException ignored) { }
     }
     @Override public void values(Set<Integer> fresh) {
         JSONObject o = new JSONObject();
@@ -100,11 +110,12 @@ public class MainActivity extends Activity implements Device.Listener {
                 JSONArray a = new JSONArray(json);
                 byte[] p = new byte[0];
                 for (int i = 0; i < a.length(); i++) { JSONArray x = a.getJSONArray(i); p = Core.cat(p, Core.point(x.getInt(0), x.getInt(1), x.getLong(2))); }
-                if (!dev.write(p)) js("toast", "Немає зв'язку з приладом");
+                if (!dev.write(p)) js("toast", Lang.t("Немає зв'язку з приладом", "No connection with the device"));
             } catch (JSONException ignored) { }
         } }); }
-        @JavascriptInterface public void time() { ui(new Runnable() { public void run() { if (!dev.time()) js("toast", "Немає зв'язку з приладом"); } }); }
+        @JavascriptInterface public void time() { ui(new Runnable() { public void run() { if (!dev.time()) js("toast", Lang.t("Немає зв'язку з приладом", "No connection with the device")); } }); }
         @JavascriptInterface public void pair(final int code) { ui(new Runnable() { public void run() { dev.pair(code); } }); }
+        @JavascriptInterface public void language(final int l, final String tab) { ui(new Runnable() { public void run() { dev.language(l); if (english != Lang.en) page(tab.matches("[a-z]*") ? tab : ""); else state(); } }); }
         @JavascriptInterface public void retry() { ui(new Runnable() { public void run() { dev.begin(); } }); }
         @JavascriptInterface public void allow() { ui(new Runnable() { public void run() { requestPermissions(Device.permissions(), 1); } }); }
         /** the permission is asked for before the code is typed, so that the code does not grow old */
@@ -142,7 +153,7 @@ public class MainActivity extends Activity implements Device.Listener {
             String n = "S1BW " + new SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.ROOT).format(new Date(Long.parseLong(id.replace(".csv", ""))));
             try { String s = Rec.open(f).name; if (!s.isEmpty()) n = s.replaceAll("[\\\\/:*?\"<>|]", " ") + " " + n.substring(5); } catch (Exception ignored) { }
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE, n + ".xlsx");
-            try { startActivityForResult(i, 3); } catch (RuntimeException e) { js("toast", "У телефоні немає програми для збереження файлів"); }
+            try { startActivityForResult(i, 3); } catch (RuntimeException e) { js("toast", Lang.t("У телефоні немає програми для збереження файлів", "The phone has no app for saving files")); }
         } }); }
         @JavascriptInterface public void remove(String id) { File f = file(id); if (f != null) f.delete(); records(); }
     }
@@ -162,10 +173,10 @@ public class MainActivity extends Activity implements Device.Listener {
         saving = null;
         if (f == null) return;
         if (dev.rec != null && dev.rec.file.equals(f)) try { dev.rec.flush(); } catch (Exception ignored) { }
-        toast("Зберігаю…");
+        toast(Lang.t("Зберігаю…", "Saving…"));
         new Thread() { public void run() {
-            try (OutputStream o = getContentResolver().openOutputStream(u, "w")) { Rec.open(f).excel(o, TimeZone.getDefault()); toast("Файл для Excel збережено"); }
-            catch (Exception e) { toast("Не вдалося зберегти: " + e.getMessage()); }
+            try (OutputStream o = getContentResolver().openOutputStream(u, "w")) { Rec.open(f).excel(o, TimeZone.getDefault()); toast(Lang.t("Файл для Excel збережено", "The file for Excel is saved")); }
+            catch (Exception e) { toast(Lang.t("Не вдалося зберегти: ", "Could not save: ") + e.getMessage()); }
         } }.start();
     }
 }

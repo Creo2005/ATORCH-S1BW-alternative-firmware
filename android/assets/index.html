@@ -167,7 +167,8 @@ var IC={139:'shield t',104:'up o',141:'down b',105:'amp g',106:'bolt t',103:'aut
 function ri(x){x=x.split(' ');return ic(x[0],C[x[1]])}
 function on(){return st.s=='on'}
 // ---- numbers
-function fx(v,d){return v===undefined||v===null||isNaN(v)?'—':(+v).toFixed(d).replace('.',',')}
+var DOT=',',UK=document.documentElement.lang=='uk';
+function fx(v,d){return v===undefined||v===null||isNaN(v)?'—':(+v).toFixed(d).replace('.',DOT)}
 function meter(id,div,d){return V[148]===0?'—':fx(V[id]===undefined?undefined:V[id]/div,d)}
 function two(n){return(n<10?'0':'')+n}
 function left(s){var h=Math.floor(s/3600);return h?h+' год '+two(Math.floor(s/60)%60)+' хв':s>=60?Math.floor(s/60)+' хв '+two(s%60)+' с':s+' с'}
@@ -255,7 +256,8 @@ function auto(){
     var r=a==x[0];h+='<div class="card auto'+(r?' run':'')+'"><div>'+ic(x[1],C[{3:'b',4:'o',5:'a',6:'t',7:'p',8:'t'}[x[0]]])+'<b>'+(x[0]==3?'Вимкнути, коли споживання мале':x[0]==4?'Вимкнути, коли споживання велике':AUT[x[0]])+'</b><button class="go'+dimmed(162)+'" data-do="'+(r?'stop':'go'+x[0])+'">'+(r?'Зупинити':'Запустити')+'</button></div><div class="vals">'+x[2]+'</div>'+(r?'<div class="left">Реле '+(V[1]?'увімкнено':'вимкнено')+(V[163]?', залишилося '+left(V[163]):'')+'</div>':'')+'</div>'});
   h+='<p class="dim" style="padding:2px 8px;font-size:13px">Працює сам прилад, телефон може бути далеко. Одночасно діє щось одне.</p>';put($('#auto'),h)}
 function row(id,sub){var d=D[id],v=V[id];return'<button class="row'+dimmed(id)+'" data-set="'+id+'">'+(IC[id]?ri(IC[id]):'')+'<span>'+d.n+(sub?'<small>'+sub+'</small>':'')+'</span>'+(d.t==1?'<div class="sw'+(v?' on':'')+'"></div>':'<em>'+show(id)+'</em>')+'</button>'}
-var AI={zero:'back o',flip:'turn b',wifi:'wifi b',again:'phone p',clock:'auto o',cal20:'sine a',cal18:'amp g',cal19:'bolt t',factory:'gear o'};
+var LANGS=['Як у телефоні','Українська','English'];
+var AI={lang:'lang b',zero:'back o',flip:'turn b',wifi:'wifi b',again:'phone p',clock:'auto o',cal20:'sine a',cal18:'amp g',cal19:'bolt t',factory:'gear o'};
 function act(n,t,sub,cls,v){return'<button class="row act '+(cls||'')+'" data-do="'+n+'">'+(cls?ri(AI[n].split(' ')[0]+' '):ri(AI[n]))+'<span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+(v?'<em>'+v+'</em>':'')+'</button>'}
 function sets(){
   var h='',G=function(i,n,b){h+='<div class="card"><div class="head">'+ic(i)+n+'</div>'+b+'</div>'};
@@ -265,9 +267,10 @@ function sets(){
   G('tv','Екран і звук',row(107)+row(108)+row(117)+row(110)+row(109)+act('flip','Повернути екран')+row(118)+row(111));
   G('wifi',"Зв'язок",row(160,V[160]===0?'Home Assistant приладу не бачить':['Роутер не знайдено',"Під'єднано до роутера",'Працює'][V[159]])+act('wifi','Скинути Wi-Fi модуль','','red')+act('again','Додати телефон заново'));
   G('gear','Прилад',act('clock','Взяти час із телефона',V[158]===0?'Прилад не знає часу':'')+act('cal20','Калібрувати напругу','','',meter(20,100,1)+' В')+act('cal18','Калібрувати струм','','',meter(18,1000,3)+' А')+act('cal19','Калібрувати потужність','','',meter(19,100,1)+' Вт')+act('factory','Заводські налаштування','','red'));
+  G('phone','Застосунок',act('lang','Мова застосунку','','',LANGS[st.l||0]));
   h+='<p class="dim" style="text-align:center;font-size:13px;padding:8px">Прошивка '+esc(V[149]||'—')+' · застосунок @VER@</p>';put($('#sets'),h)}
 function dur(ms){var s=Math.floor(ms/1000);return Math.floor(s/3600)+':'+two(Math.floor(s/60)%60)+':'+two(s%60)}
-function when(t){var d=new Date(t);return two(d.getDate())+'.'+two(d.getMonth()+1)+'.'+d.getFullYear()+' '+two(d.getHours())+':'+two(d.getMinutes())}
+function when(t){var d=new Date(t);return(UK?two(d.getDate())+'.'+two(d.getMonth()+1)+'.'+d.getFullYear():d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()))+' '+two(d.getHours())+':'+two(d.getMinutes())}
 function rn(r){return'<div class="nums"><div>'+(r.wh>=1000?fx(r.wh/1000,3)+' кВт·год':fx(r.wh,r.wh<10?3:1)+' Вт·год')+'<small>енергія</small></div><div>'+watts(r.avg)+' Вт<small>середня</small></div><div>'+watts(r.max)+' Вт<small>найбільша</small></div></div>'}
 function drawRecs(){
   var h='';if(run)h+='<div class="card rrow" style="border-color:var(--red)"><b>'+esc(run.n||'Запис')+'</b> <span class="dim">'+dur(Math.max(0,Date.now()-run.t0))+'</span>'+rn(run)+'<div class="x"><button data-do="recend" style="background:var(--stop);margin:0">Закінчити запис</button></div></div><p class="dim" style="padding:0 8px 10px;font-size:13px">'+(on()?'':"Немає зв'язку, щойно прилад буде поруч, запис продовжиться. ")+'Екран можна вимкнути, запис триватиме. Телефон має лишатися поруч із приладом.</p>';
@@ -279,17 +282,18 @@ var close=null;
 function sheet(h){$('#sheet').innerHTML=h;$('#dark').className='on'}
 function hide(){$('#dark').className='';close=null;if(document.activeElement)document.activeElement.blur()}
 function ask(t,p,yes,f,bad){sheet('<h2>'+t+'</h2><p>'+p+'</p><div class="two"><button data-do="no">Ні</button><button class="'+(bad?'bad':'yes')+'" id="ok">'+yes+'</button></div>');$('#ok').onclick=function(){hide();f()}}
+function choose(n,o,v,f){sheet('<h2>'+n+'</h2>'+o.map(function(x,i){return'<button class="opt'+(i==v?' on':'')+'" data-i="'+i+'">'+x+'</button>'}).join(''));$('#sheet').onclick=function(e){var b=e.target.closest('.opt');if(b){$('#sheet').onclick=null;hide();f(+b.dataset.i)}}}
 function edit(id){
   var d=D[id],v=V[id];if(!on()){toast("Немає зв'язку з приладом");return}if(v===undefined)return;
   if(d.t==1){if(id==139&&v)return ask('Вимкнути захист?','Реле більше не вимкнеться при зависокій напрузі, струмі чи потужності.','Вимкнути',function(){set(139,0)},1);
     if(id==160&&v)return ask('Вимкнути Wi-Fi?','Home Assistant перестане бачити прилад. Увімкнути знову можна тут або на приладі, у меню «Зв\'язок».','Вимкнути',function(){set(160,0)});
     if(id==112&&!v)return ask('Реле завжди ввімкнене?','Реле зараз увімкнеться. Кнопка й таймери не діятимуть.','Увімкнути',function(){set(112,1)});return set(id,v?0:1)}
-  if(d.o){sheet('<h2>'+d.n+'</h2>'+d.o.map(function(o,i){return'<button class="opt'+(i==v?' on':'')+'" data-i="'+i+'">'+o+'</button>'}).join(''));$('#sheet').onclick=function(e){var b=e.target.closest('.opt');if(b){$('#sheet').onclick=null;hide();set(id,+b.dataset.i)}};return}
+  if(d.o)return choose(d.n,d.o,v,function(i){set(id,i)});
   if(d.c)return clock(d.n,v,function(s){set(id,s)});
   number(d.n,d.h||'',v/(d.k||1),d,function(x){if(d.no&&x==V[d.no])return'День і ніч мають починатися в різний час';set(id,Math.round(x*(d.k||1)))})}
 function number(n,h,v,d,ok){
   var a=val(d.a),b=val(d.b),dg=d.d||0;
-  sheet('<h2>'+n+'</h2><p>'+(h?h+'. ':'')+'Від '+fx(a,dg>1&&a%.1<1e-9?1:dg).replace(/,0+$/,'')+' до '+fx(b,dg).replace(/,0+$/,'')+(d.u?' '+d.u:'')+'</p><div class="num"><button id="mi">−</button><label><input id="x" inputmode="'+(dg?'decimal':'numeric')+'" maxlength="8" value="'+fx(v,dg)+'">'+(d.u?'<span>'+d.u+'</span>':'')+'</label><button id="pl">+</button></div><div id="err"></div><div class="two"><button data-do="no">Скасувати</button><button class="yes" id="ok">Зберегти</button></div>');
+  sheet('<h2>'+n+'</h2><p>'+(h?h+'. ':'')+'Від '+fx(a,dg>1&&a%.1<1e-9?1:dg).replace(/[.,]0+$/,'')+' до '+fx(b,dg).replace(/[.,]0+$/,'')+(d.u?' '+d.u:'')+'</p><div class="num"><button id="mi">−</button><label><input id="x" inputmode="'+(dg?'decimal':'numeric')+'" maxlength="8" value="'+fx(v,dg)+'">'+(d.u?'<span>'+d.u+'</span>':'')+'</label><button id="pl">+</button></div><div id="err"></div><div class="two"><button data-do="no">Скасувати</button><button class="yes" id="ok">Зберегти</button></div>');
   var x=$('#x'),get=function(){return/^\s*\d*([.,]\d*)?\s*$/.test(x.value)&&/\d/.test(x.value)?parseFloat(x.value.replace(',','.')):NaN},step=function(k){var c=get();if(isNaN(c))c=v;c=k>0?Math.floor(c/d.s+1.0001)*d.s:Math.ceil(c/d.s-1.0001)*d.s;x.value=fx(Math.min(b,Math.max(a,c)),dg);$('#err').textContent=''};
   x.onfocus=function(){setTimeout(function(){x.select()},0)};hold($('#mi'),function(){step(-1)});hold($('#pl'),function(){step(1)});
   var go=$('#ok').onclick=function(){var c=get(),e;if(isNaN(c)||c<a-1e-9||c>b+1e-9)e='Має бути від '+fx(a,dg)+' до '+fx(b,dg);else e=ok(+c.toFixed(dg));if(e)$('#err').textContent=e;else hide()};x.onkeydown=function(e){if(e.key=='Enter')go()}}
@@ -309,7 +313,7 @@ function full(){
   var f=$('#full'),h='',s=st.s,L=function(i){return'<div class="logo">'+ic(i)+'</div>'};
   if(s=='pair'){busy=0;if(st.k&&!st.n&&!step&&!again){f.className='';return}
     if(step==1&&!st.n.match(/вікно/))h=L('phone')+'<h1>Код з екрана</h1>'+(st.n?'<p class="bad">'+esc(st.n)+'</p>':'<p>Введи 6 цифр, які показує прилад</p>')+'<div id="code"><div></div><input id="c" type="tel" inputmode="numeric" maxlength="6" autocomplete="off"></div><button class="lite" data-do="step0">Де взяти код?</button>';
-    else{step=0;h=L('phone')+'<h1>Додай телефон</h1>'+(st.n?'<p class="bad">'+esc(st.n)+'</p>':'<p>Це робиться один раз. Далі прилад упізнає телефон сам.</p>')+"<ol><li>На приладі відкрий меню, «Зв'язок»</li><li>Стань на «Додати телефон» і натисни «+»</li><li>На екрані з'явиться код із 6 цифр</li></ol><button class=\"big\" data-do=\"step1\">Бачу код</button>"+(st.k?'<button class="lite" data-do="retry">Уже додано, під\'єднатися</button>':'')}}
+    else{step=0;h=L('phone')+'<h1>Додай телефон</h1>'+(st.n?'<p class="bad">'+esc(st.n)+'</p>':'<p>Це робиться один раз. Далі прилад упізнає телефон сам.</p>')+"<ol><li>На приладі відкрий меню, «Зв'язок»</li><li>Стань на «Додати телефон» і натисни «+»</li><li>На екрані з'явиться код із 6 цифр</li></ol><button class=\"big\" data-do=\"step1\">Бачу код</button>"+(st.k?'<button class="lite" data-do="retry">Уже додано, під\'єднатися</button>':'')+'<button class="lite" data-do="other"'+'>English</button>'}}
   else if(busy&&s!='on'&&s!='perm'&&s!='off')h=L('phone')+'<h1>'+(s=='search'?'Шукаю прилад':'Перевіряю код')+'</h1><p>Тримай телефон поруч</p><div class="spin"></div>';
   else if(s=='perm')h=L('blue')+'<h1>Потрібен дозвіл</h1><p>Android має дозволити застосунку шукати пристрої поруч. Місцезнаходження й інтернет він не використовує.</p><button class="big" data-do="allow">Дозволити</button>';
   else if(s=='off'&&busy)h=L('blue')+'<h1>Bluetooth вимкнено</h1><p>Увімкни його в телефоні</p><button class="big" data-do="bt">Увімкнути</button>';
@@ -323,6 +327,7 @@ function cells(){var c=$('#c'),h='';for(var i=0;i<6;i++)h+='<i'+(i==c.value.leng
 function back(){if($('#dark').className){hide();return true}if($('#full').className){if(step){step=0;st.n='';full();return true}if(again&&st.k){again=false;A.retry();return true}return false}if(tab!='home'){go('home');return true}return false}
 function go(t){tab=t;['home','auto','recs','sets'].forEach(function(k){$('#'+k).className='tab'+(k==t?' on':'')});if(t=='recs')A.records();nav();draw()}
 var DO={
+lang:function(){choose('Мова застосунку',LANGS,st.l||0,function(i){A.language(i,tab)})},other:function(){A.language(UK?2:1,'')},
 bt:function(){A.bluetooth()},allow:function(){A.allow()},retry:function(){again=false;step=0;A.retry()},no:hide,
 clear:function(){send([[132,4,0]])},stop:function(){send([[131,4,V[1]?0:1]])},count0:function(){send([[9,2,0]])},
 count:function(){clock((V[1]?'Вимкнути':'Увімкнути')+' через',3600,count)},
@@ -346,5 +351,5 @@ document.addEventListener('click',function(e){
   else if(d.do&&/^go\d/.test(d.do))send([[162,4,+d.do[2]]]);else if(d.do&&DO[d.do])DO[d.do]()});
 window.addEventListener('resize',function(){if(tab=='home')plot()});
 setInterval(function(){if(tab=='home'||(run&&tab=='recs'))draw()},1000);
-nav();draw();if(window.A)A.ready();
+if(NAMES[location.hash.slice(1)])go(location.hash.slice(1));nav();draw();if(window.A)A.ready();
 </script></body></html>

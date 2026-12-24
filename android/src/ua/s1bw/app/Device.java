@@ -57,6 +57,7 @@ final class Device implements Core.Out {
 
     private Device(Context c) {
         app = c;
+        speak();
         ui.postDelayed(new Runnable() { public void run() { if (core != null) core.tick(SystemClock.elapsedRealtime()); ui.postDelayed(this, 1000); } }, 1000);
     }
 
@@ -93,19 +94,19 @@ final class Device implements Core.Out {
         String mac = code < 0 ? store().getString("mac", null) : null;
         List<ScanFilter> f = mac == null || visible ? null : Collections.singletonList(new ScanFilter.Builder().setDeviceAddress(mac).build());
         try { scanner.startScan(f, new ScanSettings.Builder().setScanMode(visible ? ScanSettings.SCAN_MODE_LOW_LATENCY : ScanSettings.SCAN_MODE_BALANCED).build(), found); }
-        catch (RuntimeException e) { scanner = null; lost("Пошук не запустився"); return; }
+        catch (RuntimeException e) { scanner = null; lost(Lang.t("Пошук не запустився", "The search did not start")); return; }
         best = other = null;
         final int me = session;
         ui.postDelayed(new Runnable() { public void run() {
             if (me != session || scanner == null) return;
             if (other != null) connect(other);                              // the paired one is not here, but another S1BW is: maybe its address has changed
-            else lost(code >= 0 ? "Прилад не знайдено. Увімкни на ньому Bluetooth і від'єднай інший телефон" : "Прилад не поруч або з ним працює інша програма");
+            else lost(code >= 0 ? Lang.t("Прилад не знайдено. Увімкни на ньому Bluetooth і від'єднай інший телефон", "Device not found. Turn its Bluetooth on and disconnect the other phone") : Lang.t("Прилад не поруч або з ним працює інша програма", "The device is away or used by another app"));
         } }, code >= 0 ? 15000 : 12000);
     }
 
     private final ScanCallback found = new ScanCallback() {
         @Override public void onScanResult(int type, final ScanResult r) { ui.post(new Runnable() { public void run() { seen(r); } }); }
-        @Override public void onScanFailed(final int e) { ui.post(new Runnable() { public void run() { if (scanner != null) lost("Пошук не запустився, код " + e); } }); }
+        @Override public void onScanFailed(final int e) { ui.post(new Runnable() { public void run() { if (scanner != null) lost(Lang.t("Пошук не запустився, код ", "The search did not start, code ") + e); } }); }
     };
 
     private void seen(ScanResult r) {
@@ -127,8 +128,8 @@ final class Device implements Core.Out {
         if (!state.equals("wait")) set("link", "");
         gatt = r.getDevice().connectGatt(app, false, new Link(session), BluetoothDevice.TRANSPORT_LE);
         final int me = session;
-        if (gatt == null) { lost("Не вдалося під'єднатися"); return; }
-        ui.postDelayed(new Runnable() { public void run() { if (me == session && !ready) lost("Не вдалося під'єднатися"); } }, 15000);
+        if (gatt == null) { lost(Lang.t("Не вдалося під'єднатися", "Could not connect")); return; }
+        ui.postDelayed(new Runnable() { public void run() { if (me == session && !ready) lost(Lang.t("Не вдалося під'єднатися", "Could not connect")); } }, 15000);
     }
 
     private void stopScan() { if (scanner != null) { try { scanner.stopScan(found); } catch (RuntimeException ignored) { } scanner = null; } }
@@ -167,7 +168,7 @@ final class Device implements Core.Out {
         @Override public void onConnectionStateChange(final BluetoothGatt g, final int st, final int now) {
             later(new Runnable() { public void run() {
                 if (now == BluetoothProfile.STATE_CONNECTED) { mtu = 23; if (!g.requestMtu(247)) g.discoverServices(); }
-                else if (now == BluetoothProfile.STATE_DISCONNECTED) lost("Зв'язок утрачено");
+                else if (now == BluetoothProfile.STATE_DISCONNECTED) lost(Lang.t("Зв'язок утрачено", "Connection lost"));
             } });
         }
         @Override public void onMtuChanged(final BluetoothGatt g, final int m, final int st) {
@@ -178,23 +179,23 @@ final class Device implements Core.Out {
                 BluetoothGattService s = g.getService(SERVICE);
                 BluetoothGattCharacteristic c = s == null ? null : s.getCharacteristic(NOTIFY);
                 BluetoothGattDescriptor d = c == null ? null : c.getDescriptor(CCC);
-                if (d == null || s.getCharacteristic(WRITE) == null) { lost("Прилад не відповідає як S1BW"); return; }
+                if (d == null || s.getCharacteristic(WRITE) == null) { lost(Lang.t("Прилад не відповідає як S1BW", "The device does not answer as an S1BW")); return; }
                 g.setCharacteristicNotification(c, true);
                 d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                if (!g.writeDescriptor(d)) lost("Зв'язок утрачено");
+                if (!g.writeDescriptor(d)) lost(Lang.t("Зв'язок утрачено", "Connection lost"));
             } });
         }
         @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, final int st) {
             later(new Runnable() { public void run() {
                 if (ready) return;
-                if (st != 0) { lost("Зв'язок утрачено"); return; }
+                if (st != 0) { lost(Lang.t("Зв'язок утрачено", "Connection lost")); return; }
                 ready = true;
                 core = new Core(Device.this, mtu, key(), code, SystemClock.elapsedRealtime());
                 core.start();
             } });
         }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, final int st) {
-            later(new Runnable() { public void run() { busy = false; if (st != 0) lost("Зв'язок утрачено"); else pump(); } });
+            later(new Runnable() { public void run() { busy = false; if (st != 0) lost(Lang.t("Зв'язок утрачено", "Connection lost")); else pump(); } });
         }
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             final byte[] v = c.getValue().clone();
@@ -208,7 +209,7 @@ final class Device implements Core.Out {
         c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
         c.setValue(queue.poll());
         busy = true;
-        if (!gatt.writeCharacteristic(c)) ui.post(new Runnable() { final int me = session; public void run() { if (me == session) lost("Зв'язок утрачено"); } });
+        if (!gatt.writeCharacteristic(c)) ui.post(new Runnable() { final int me = session; public void run() { if (me == session) lost(Lang.t("Зв'язок утрачено", "Connection lost")); } });
     }
 
     // ---- what the exchange says
@@ -252,12 +253,24 @@ final class Device implements Core.Out {
         return write(Core.raw(157, new byte[]{(byte) (c.get(Calendar.YEAR) - 2000), (byte) (c.get(Calendar.MONTH) + 1), (byte) c.get(Calendar.DAY_OF_MONTH), (byte) c.get(Calendar.HOUR_OF_DAY), (byte) c.get(Calendar.MINUTE), (byte) c.get(Calendar.SECOND), (byte) ((c.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1)}));
     }
 
+    // ---- the language: 0 as on the phone (English unless it is Ukrainian), 1 Ukrainian, 2 English
+    int language() { return store().getInt("lang", 0); }
+    void language(int l) {
+        store().edit().putInt("lang", l).apply();
+        speak();
+        note = "";                                                          // it was in the other language
+    }
+    void speak() {
+        int l = language();
+        Lang.en = l == 2 || l == 0 && !android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage().equals("uk");
+    }
+
     // ---- recording
     File folder() { return new File(app.getFilesDir(), "rec"); }
     /** null, or what is wrong */
     String record(String name) {
         if (rec != null) return null;
-        try { rec = Rec.create(folder(), name, System.currentTimeMillis()); } catch (IOException e) { return "Не вдалося почати запис"; }
+        try { rec = Rec.create(folder(), name, System.currentTimeMillis()); } catch (IOException e) { return Lang.t("Не вдалося почати запис", "Could not start the recording"); }
         away = false;
         if (allowed()) try { app.startForegroundService(new Intent(app, Keeper.class)); } catch (RuntimeException ignored) { }   // Android wants the permission for Bluetooth first; without the service the recording goes on only while the window is open
         awake = ((PowerManager) app.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "s1bw:rec");
