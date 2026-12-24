@@ -30,6 +30,10 @@
 - Застосунок Android (8 або новіший): покази, усі налаштування, автоматика, записи для Excel.
 - Home Assistant: покази, налаштування, запис і графік, оновлення прошивки по Wi-Fi.
 
+## Завантажити
+
+Готова прошивка для оновлення по Wi-Fi (`_ota.bin`) і застосунок Android (`.apk`) лежать у [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases) разом із контрольними сумами. Файл `_ota.bin` містить заводський код, який належить виробнику.
+
 ## Що в репозиторії
 
 | Папка | Вміст |
@@ -41,7 +45,7 @@
 | [`programmer/`](programmer/README.uk.md) | USB-програматор: схема, фото, прошивка RP2040, програма читання |
 | `doc/` | обмін по Bluetooth, картинки |
 
-Заводської прошивки, копій чипа, компілятора JieLi й ключа підпису застосунку тут **немає**.
+Копій чипа, незміненої заводської прошивки, компілятора JieLi й ключа підпису застосунку тут **немає**.
 
 ## Збірка прошивки
 
@@ -60,7 +64,7 @@
 1. ESPHome: скопіюйте `esphome/my_components`, візьміть за основу `atorch-example.yaml` і під'єднайте `atorch-ha-entities_ota1.yaml`. Паролі Wi-Fi й API та `atorch_ha` (IPv4 Home Assistant) тримайте у своєму `secrets.yaml`.
 2. Home Assistant: `home-assistant/custom_components/atorch_s1bw` скопіюйте в `custom_components`, текст із `configuration_fragment.yaml` додайте в `configuration.yaml`, `atorch-plot.js` покладіть у `www/atorch/` і додайте як ресурс панелі (модуль JavaScript).
 3. Додайте картки `type: custom:atorch-plot` і `type: custom:atorch-firmware`.
-4. У картці прошивки виберіть файл `_ota.bin`. На приладі: реле ВИМК, режим «Кероване», відлік 0. Потім **Allow update** і **Update firmware**.
+4. У картці прошивки виберіть файл `_ota.bin` з [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases). На приладі: реле ВИМК, режим «Кероване», відлік 0. Потім **Allow update** і **Update firmware**.
 
 ## Перше прошивання й повернення назад
 

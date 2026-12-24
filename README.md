@@ -30,6 +30,10 @@ Modified firmware for the **ATORCH S1BW** energy meter socket: new screens in Uk
 - Android app (Android 8 or newer): readings, all settings, automation, recording to a file for Excel.
 - Home Assistant: readings, settings, recording and a chart, firmware update over Wi-Fi.
 
+## Download
+
+The ready firmware for updating over Wi-Fi (`_ota.bin`) and the Android app (`.apk`) are in [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases), with checksums. The `_ota.bin` file contains factory code that belongs to the manufacturer.
+
 ## What is in the repository
 
 | Folder | Contents |
@@ -41,7 +45,7 @@ Modified firmware for the **ATORCH S1BW** energy meter socket: new screens in Uk
 | [`programmer/`](programmer/README.md) | USB programmer: schematic, photos, RP2040 firmware, reading program |
 | `doc/` | Bluetooth protocol, pictures |
 
-The factory firmware, chip backups, the JieLi compiler and the app signing key are **not** here.
+Chip backups, the untouched factory firmware, the JieLi compiler and the app signing key are **not** here.
 
 ## Building the firmware
 
@@ -60,7 +64,7 @@ This works on a device that already runs this firmware and an ESPHome module.
 1. ESPHome: copy `esphome/my_components`, use `atorch-example.yaml` as a base and include `atorch-ha-entities_ota1.yaml`. Keep Wi-Fi and API passwords and `atorch_ha` (IPv4 address of Home Assistant) in your `secrets.yaml`.
 2. Home Assistant: copy `home-assistant/custom_components/atorch_s1bw` to `custom_components`, add `configuration_fragment.yaml` to `configuration.yaml`, put `atorch-plot.js` in `www/atorch/` and add it as a dashboard resource (JavaScript module).
 3. Add the cards `type: custom:atorch-plot` and `type: custom:atorch-firmware`.
-4. Choose the `_ota.bin` file in the firmware card. On the device: relay OFF, mode Controlled, countdown 0. Then **Allow update** and **Update firmware**.
+4. Choose the `_ota.bin` file from [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases) in the firmware card. On the device: relay OFF, mode Controlled, countdown 0. Then **Allow update** and **Update firmware**.
 
 ## First flashing and going back
 
