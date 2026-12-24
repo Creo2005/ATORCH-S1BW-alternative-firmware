@@ -1,0 +1,12 @@
+atorch_s1bw:
+
+input_boolean:
+  atorch_record:
+    name: Запис
+    icon: mdi:record-circle
+    initial: false
+
+recorder:
+  exclude:
+    entity_globs:
+      - "sensor.*atorch_vaw"

@@ -1,0 +1,27 @@
+# never publish: chip backups, compiler, signing key, secrets
+private/
+out/
+*_full.bin
+*_ota.bin
+*.jks
+*.keystore
+key.txt
+secrets.yaml
+# build results
+android/lib/
+android/o/
+*.apk
+*.o
+*.elf
+firmware/src/*.bin
+firmware/src/l.ld
+__pycache__/
+.esphome/
+# programmer: chip backups and downloaded libraries
+programmer/**/*.bin
+programmer/reader/lib/dump/
+programmer/reader/proshyvka/
+programmer/writer/data/
+programmer/writer/lib/
+programmer/writer/kopii/
+zhurnal.txt

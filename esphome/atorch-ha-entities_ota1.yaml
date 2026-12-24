@@ -1,0 +1,744 @@
+substitutions:
+  atorch_ha: !secret atorch_ha
+
+tuya:
+  id: atorch_tuya
+  uart_id: atorch_uart
+  time_id: sntp_time
+  on_datapoint_update:
+    - sensor_datapoint: 20
+      datapoint_type: uint
+      then:
+        - lambda: |-
+            auto &v = id(atorch_fields);
+            const uint32_t now = millis();
+            if (!id(atorch_recording).state || !id(meter_ok)) { v[3] = 0; return; }
+            if (now - v[4] > 350 || (v[3] & 1)) v[3] = 0;
+            if (!v[3]) v[4] = now;
+            v[0] = x;
+            v[3] |= 1;
+            if (v[3] == 7) {
+              char msg[88];
+              snprintf(msg, sizeof msg, "S1BW,%lu,%lu,%lu,%lu", (unsigned long) now, (unsigned long) v[0], (unsigned long) v[1], (unsigned long) v[2]);
+              id(atorch_sample).publish_state(msg);
+              v[3] = 0;
+            }
+    - sensor_datapoint: 18
+      datapoint_type: uint
+      then:
+        - lambda: |-
+            auto &v = id(atorch_fields);
+            const uint32_t now = millis();
+            if (!id(atorch_recording).state || !id(meter_ok)) { v[3] = 0; return; }
+            if (now - v[4] > 350 || (v[3] & 2)) v[3] = 0;
+            if (!v[3]) v[4] = now;
+            v[1] = x;
+            v[3] |= 2;
+            if (v[3] == 7) {
+              char msg[88];
+              snprintf(msg, sizeof msg, "S1BW,%lu,%lu,%lu,%lu", (unsigned long) now, (unsigned long) v[0], (unsigned long) v[1], (unsigned long) v[2]);
+              id(atorch_sample).publish_state(msg);
+              v[3] = 0;
+            }
+    - sensor_datapoint: 19
+      datapoint_type: uint
+      then:
+        - lambda: |-
+            auto &v = id(atorch_fields);
+            const uint32_t now = millis();
+            if (!id(atorch_recording).state || !id(meter_ok)) { v[3] = 0; return; }
+            if (now - v[4] > 350 || (v[3] & 4)) v[3] = 0;
+            if (!v[3]) v[4] = now;
+            v[2] = x;
+            v[3] |= 4;
+            if (v[3] == 7) {
+              char msg[88];
+              snprintf(msg, sizeof msg, "S1BW,%lu,%lu,%lu,%lu", (unsigned long) now, (unsigned long) v[0], (unsigned long) v[1], (unsigned long) v[2]);
+              id(atorch_sample).publish_state(msg);
+              v[3] = 0;
+            }
+    - sensor_datapoint: 132          # причина вимкнення
+      datapoint_type: enum
+      then:
+        - lambda: |-
+            std::string value;
+            switch (x) {
+              case 0: value = "-"; break;
+              case 1: value = "Over voltage"; break;
+              case 2: value = "Over current"; break;
+              case 3: value = "Overload"; break;
+              case 4: value = "Smart power off: below"; break;
+              case 5: value = "Smart power off: above"; break;
+              case 7: value = "Time is up"; break;
+              case 10: value = "Low voltage"; break;
+              case 11: value = "No measurement"; break;
+              default: value = std::to_string(x); break;
+            }
+            id(turn_off_reason).publish_state(value);
+    - sensor_datapoint: 148          # вимірювач BL0942 відповідає; якщо ні, показники в HA "Невідомо"
+      datapoint_type: bool
+      then:
+        - lambda: |-
+            id(meter_ok) = x;
+            if (!x) {
+              id(s_current).publish_state(NAN);
+              id(s_power).publish_state(NAN);
+              id(s_voltage).publish_state(NAN);
+              id(s_frequency).publish_state(NAN);
+              id(s_pf).publish_state(NAN);
+            }
+    - sensor_datapoint: 131          # режим реле: після запуску модуля стан видно одразу
+      datapoint_type: enum
+      then:
+        - lambda: |-
+            if (x == 0) id(relay_switch).publish_state(true);
+            if (x == 1) id(relay_switch).publish_state(false);
+    - sensor_datapoint: 160          # вимикач Wi-Fi на приладі або в застосунку; після ввімкнення модуль перезапускається
+      datapoint_type: bool
+      then:
+        - lambda: |-
+            auto *net = wifi::global_wifi_component;
+            if (!x && !net->is_disabled()) {
+              api::global_api_server->set_reboot_timeout(0);
+              net->set_reboot_timeout(0);
+              net->disable();
+            } else if (x && net->is_disabled()) {
+              App.safe_reboot();
+            }
+    - sensor_datapoint: 1            # справжній стан реле
+      datapoint_type: bool
+      then:
+        - lambda: |-
+            id(relay_switch).publish_state(x);
+
+binary_sensor:
+  - platform: homeassistant
+    id: atorch_recording
+    entity_id: input_boolean.atorch_record
+    internal: true
+
+globals:
+  - id: atorch_fields
+    type: 'std::array<uint32_t, 5>'
+    initial_value: '{0,0,0,0,0}'
+  - id: meter_ok
+    type: bool
+    initial_value: "true"
+
+sensor:
+  # Current
+  - platform: tuya
+    name: Current
+    id: s_current
+    sensor_datapoint: 18
+    device_class: current
+    state_class: measurement
+    unit_of_measurement: A
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+      - lambda: "return id(meter_ok) ? x : NAN;"
+  # Power
+  - platform: tuya
+    name: Power
+    id: s_power
+    sensor_datapoint: 19
+    device_class: power
+    state_class: measurement
+    unit_of_measurement: W
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+      - lambda: "return id(meter_ok) ? x : NAN;"
+  # Voltage
+  - platform: tuya
+    name: Voltage
+    id: s_voltage
+    sensor_datapoint: 20
+    device_class: voltage
+    state_class: measurement
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+      - lambda: "return id(meter_ok) ? x : NAN;"
+  # Electricity cost
+  - platform: tuya
+    name: Electricity cost
+    sensor_datapoint: 102
+    icon: mdi:cash
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+  # Total energy
+  - platform: tuya
+    name: Total energy
+    sensor_datapoint: 123
+    device_class: energy
+    state_class: total_increasing
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+  # Frequency
+  - platform: tuya
+    name: Frequency
+    id: s_frequency
+    sensor_datapoint: 133
+    device_class: frequency
+    state_class: measurement
+    unit_of_measurement: Hz
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+      - lambda: "return id(meter_ok) ? x : NAN;"
+  # Power factor
+  - platform: tuya
+    name: Power factor
+    id: s_pf
+    sensor_datapoint: 134
+    device_class: power_factor
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+      - lambda: "return id(meter_ok) ? x : NAN;"
+  # CPU temperature
+  - platform: tuya
+    name: CPU temperature
+    entity_category: diagnostic
+    sensor_datapoint: 135
+    unit_of_measurement: °C
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+  # Fault recovery countdown
+  - platform: tuya
+    name: Fault recovery countdown
+    icon: mdi:timer-alert-outline
+    sensor_datapoint: 142
+    unit_of_measurement: s
+    accuracy_decimals: 0
+
+text_sensor:
+  - platform: homeassistant
+    id: atorch_meta
+    entity_id: sensor.atorch_s1bw_release
+    attribute: descriptor
+    internal: true
+  - platform: template
+    id: atorch_sample
+    name: "Atorch VAW"
+    update_interval: never
+    entity_category: diagnostic
+  # Firmware version, reported by the device itself (v1.0.2 and newer)
+  - platform: tuya
+    name: "Firmware version"
+    id: atorch_firmware_version
+    sensor_datapoint: 149
+    icon: mdi:chip
+    entity_category: diagnostic
+  # Poweroff reason
+  - platform: template
+    name: Poweroff reason
+    id: turn_off_reason
+    icon: mdi:alert-octagon-outline
+
+number:
+  # Countdown
+  - platform: tuya
+    name: Relay timer
+    number_datapoint: 9
+    icon: mdi:timer-outline
+    unit_of_measurement: s
+    mode: box
+    step: 1
+    min_value: 0
+    max_value: 360000 # 100h
+  # Electricity price
+  - platform: tuya
+    name: Price
+    entity_category: config
+    number_datapoint: 101
+    icon: mdi:cash
+    mode: box
+    step: 0.01
+    min_value: 0
+    unit_of_measurement: UAH/kWh
+    max_value: 999.99
+    multiply: 100
+  # Protection delay
+  - platform: tuya
+    name: Protection delay
+    entity_category: config
+    number_datapoint: 103
+    icon: mdi:clock-alert-outline
+    unit_of_measurement: s
+    mode: box
+    step: 0.1
+    min_value: 0.1
+    max_value: 25
+    multiply: 10
+  # Max voltage
+  - platform: tuya
+    name: Max voltage
+    entity_category: config
+    number_datapoint: 104
+    icon: mdi:sine-wave
+    unit_of_measurement: V
+    mode: box
+    step: 0.1
+    min_value: 0.1
+    max_value: 275
+    multiply: 10
+  # Max current
+  - platform: tuya
+    name: Max current
+    entity_category: config
+    number_datapoint: 105
+    icon: mdi:current-ac
+    unit_of_measurement: A
+    mode: box
+    step: 0.01
+    min_value: 0.01
+    max_value: 20
+    multiply: 100
+  # Max power
+  - platform: tuya
+    name: Max power
+    entity_category: config
+    number_datapoint: 106
+    icon: mdi:flash
+    unit_of_measurement: W
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 4500
+  # Brightness
+  - platform: tuya
+    name: Brightness
+    entity_category: config
+    number_datapoint: 108
+    icon: mdi:brightness-6
+    step: 1
+    min_value: 1
+    max_value: 9
+  # Standby brightness
+  - platform: tuya
+    name: Standby brightness
+    entity_category: config
+    number_datapoint: 109
+    icon: mdi:brightness-6
+    step: 1
+    min_value: 1
+    max_value: 9
+  # Standby after
+  - platform: tuya
+    name: Standby after
+    entity_category: config
+    number_datapoint: 110
+    icon: mdi:timer-lock-outline
+    unit_of_measurement: s
+    mode: box
+    step: 1
+    min_value: 0 # 0 = never
+    max_value: 95
+  # Turn off when below
+  - platform: tuya
+    name: Turn off when below
+    entity_category: config
+    number_datapoint: 119
+    icon: mdi:timeline-minus-outline
+    unit_of_measurement: W
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 999
+  # Below: longer than
+  - platform: tuya
+    name: "Below: longer than"
+    entity_category: config
+    number_datapoint: 120
+    icon: mdi:timer-minus-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 99
+  # Turn off when above
+  - platform: tuya
+    name: Turn off when above
+    entity_category: config
+    number_datapoint: 121
+    icon: mdi:timeline-plus-outline
+    unit_of_measurement: W
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 4500
+  # Above: longer than
+  - platform: tuya
+    name: "Above: longer than"
+    entity_category: config
+    number_datapoint: 122
+    icon: mdi:timer-plus-outline
+    unit_of_measurement: h
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 99
+  # Timer: Turn off in
+  - platform: tuya
+    name: "Timer: Turn off in"
+    entity_category: config
+    number_datapoint: 125
+    icon: mdi:timer-stop-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # Timer: Turn on in
+  - platform: tuya
+    name: "Timer: Turn on in"
+    entity_category: config
+    number_datapoint: 126
+    icon: mdi:timer-play-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # Cycle: On for
+  - platform: tuya
+    name: "Cycle: On for"
+    entity_category: config
+    number_datapoint: 127
+    icon: mdi:timer-sync-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # Cycle: Off for
+  - platform: tuya
+    name: "Cycle: Off for"
+    entity_category: config
+    number_datapoint: 128
+    icon: mdi:timer-sync-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # On for a time: On in
+  - platform: tuya
+    name: "On for a time: On in"
+    entity_category: config
+    number_datapoint: 129
+    icon: mdi:timer-refresh-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # On for a time: Run for
+  - platform: tuya
+    name: "On for a time: Run for"
+    entity_category: config
+    number_datapoint: 130
+    icon: mdi:timer-refresh-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 1
+    max_value: 5999
+    multiply: 60
+  # Recovery after
+  - platform: tuya
+    name: Recovery after
+    entity_category: config
+    number_datapoint: 137
+    icon: mdi:timer-alert-outline
+    unit_of_measurement: min
+    mode: box
+    step: 1
+    min_value: 0 # 0 = by hand
+    max_value: 60
+  # Min voltage
+  - platform: tuya
+    name: Min voltage
+    entity_category: config
+    number_datapoint: 141
+    icon: mdi:sine-wave
+    unit_of_measurement: V
+    mode: box
+    step: 0.1
+    min_value: 0.1
+    max_value: 275
+    multiply: 10
+  # Day / night tariff
+  - platform: tuya
+    name: Day price
+    entity_category: config
+    number_datapoint: 144
+    icon: mdi:weather-sunny
+    unit_of_measurement: UAH/kWh
+    mode: box
+    step: 0.01
+    min_value: 0
+    max_value: 999.99
+    multiply: 100
+  - platform: tuya
+    name: Night price
+    entity_category: config
+    number_datapoint: 145
+    icon: mdi:weather-night
+    unit_of_measurement: UAH/kWh
+    mode: box
+    step: 0.01
+    min_value: 0
+    max_value: 999.99
+    multiply: 100
+  - platform: tuya
+    name: Day from
+    entity_category: config
+    number_datapoint: 146
+    icon: mdi:sun-clock-outline
+    unit_of_measurement: h
+    mode: box
+    step: 1
+    min_value: 0
+    max_value: 23
+  - platform: tuya
+    name: Night from
+    entity_category: config
+    number_datapoint: 147
+    icon: mdi:moon-waning-crescent
+    unit_of_measurement: h
+    mode: box
+    step: 1
+    min_value: 0
+    max_value: 23
+
+switch:
+  - platform: template
+    id: allow_mcu_update
+    name: "Allow update"
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - delay: 60s
+      - switch.turn_off: allow_mcu_update
+  # Bluetooth
+  - platform: tuya
+    name: Bluetooth
+    entity_category: config
+    switch_datapoint: 143
+    icon: mdi:bluetooth
+  # Sound
+  - platform: tuya
+    name: Sound
+    entity_category: config
+    switch_datapoint: 111
+    icon: mdi:volume-high
+  # Protection
+  - platform: tuya
+    name: Protection
+    entity_category: config
+    switch_datapoint: 139
+    icon: mdi:fuse-alert
+  # Fast refresh
+  - platform: tuya
+    name: Fast refresh
+    entity_category: config
+    switch_datapoint: 140
+    icon: mdi:sync
+  # Relay
+  - platform: template
+    name: Relay
+    icon: mdi:electric-switch
+    id: relay_switch
+    optimistic: true
+    restore_mode: DISABLED   # інакше модуль вимикає реле після кожного перезапуску
+    turn_on_action:
+      - if:
+          condition:
+            select.is:
+              id: relay_state
+              options: "OFF"
+          then:
+            - select.set:
+                id: relay_state
+                option: "ON"
+      - if:
+          condition:
+            select.is:
+              id: relay_state
+              options: "AUTO"
+          then:
+            - button.press: clear_fault_btn
+    turn_off_action:
+      - select.set:
+          id: relay_state
+          option: "OFF"
+
+button:
+  - platform: template
+    name: "Update firmware"
+    entity_category: config
+    icon: mdi:upload
+    on_press:
+      - if:
+          condition:
+            switch.is_on: allow_mcu_update
+          then:
+            - switch.turn_off: allow_mcu_update
+            - lambda: id(mcu_update).begin(id(atorch_meta).state.c_str());
+  # Screenshot
+  - platform: template
+    name: Screenshot
+    icon: mdi:camera
+    on_press:
+      - lambda: id(atorch_shot).capture();
+  # Reset statistics
+  - platform: template
+    name: Reset statistics
+    icon: mdi:rotate-left
+    on_press:
+      then:
+        - lambda: |-
+            id(atorch_tuya).force_set_boolean_datapoint_value(113, true);
+  # Factory reset
+  - platform: template
+    name: Factory reset
+    entity_category: config
+    disabled_by_default: true
+    icon: mdi:rotate-left
+    on_press:
+      then:
+        - lambda: |-
+            id(atorch_tuya).force_set_boolean_datapoint_value(115, true);
+  # Toggle screen rotation
+  - platform: template
+    name: Toggle screen rotation
+    icon: mdi:screen-rotation
+    on_press:
+      then:
+        - lambda: |-
+            id(atorch_tuya).force_set_boolean_datapoint_value(116, true);
+  # Clear fault
+  - platform: template
+    name: Clear fault
+    id: clear_fault_btn
+    icon: mdi:check-circle-outline
+    on_press:
+      then:
+        - lambda: |-
+            id(atorch_tuya).force_set_enum_datapoint_value(132, 0);
+
+select:
+  # Language
+  - platform: tuya
+    name: Language
+    entity_category: config
+    enum_datapoint: 107
+    icon: mdi:translate
+    options:
+      0: "Ukrainian"
+      1: "English"
+  # Relay mode
+  - platform: tuya
+    name: Relay mode
+    entity_category: config
+    enum_datapoint: 112
+    icon: mdi:toggle-switch-variant
+    options:
+      0: "Controlled"
+      1: "Always on"
+  # Standby
+  - platform: tuya
+    name: Standby
+    entity_category: config
+    enum_datapoint: 117
+    icon: mdi:monitor
+    options:
+      0: "Dim"
+      1: "Large digits"
+      2: "Screen off"
+      3: "Clock"
+  # Current screen
+  - platform: tuya
+    name: Current screen
+    enum_datapoint: 118
+    icon: mdi:monitor
+    options:
+      0: "Home"
+      1: "Energy"
+      2: "Smart power off: below"
+      3: "Smart power off: above"
+      4: "Timer: Turn off"
+      5: "Timer: Turn on"
+      6: "Timer: Cycle"
+      7: "Timer: On for a time"
+  # Relay state
+  - platform: tuya
+    name: Relay state
+    id: relay_state
+    enum_datapoint: 131
+    icon: mdi:electric-switch
+    options:
+      0: "ON"
+      1: "OFF"
+      2: "AUTO"
+  # Tariff
+  - platform: tuya
+    name: Tariff
+    entity_category: config
+    enum_datapoint: 136
+    icon: mdi:cash-multiple
+    options:
+      0: "Single price"
+      1: "Tiered"
+      2: "Day / night"
+  # After power-up
+  - platform: tuya
+    name: After power-up
+    entity_category: config
+    enum_datapoint: 138
+    icon: mdi:toggle-switch-variant
+    options:
+      0: "On"
+      1: "Off"
+      2: "As before"
+
+# Screenshot: the three files of atorch_screen are already in /config/esphome/my_components/atorch_screen
+external_components:
+  - source: {type: local, path: my_components}
+    components: [atorch_screen, atorch_ota]
+atorch_screen:
+  id: atorch_shot
+  tuya_id: atorch_tuya
+  uart_id: atorch_uart
+  name: "Screen"
+  icon: mdi:monitor-screenshot
+
+atorch_ota:
+  id: mcu_update
+  uart_id: atorch_uart
+  tuya_id: atorch_tuya
+  screen_id: atorch_shot
+  host: "${atorch_ha}"
+  progress:
+    name: "MCU transfer"
+  status:
+    name: "MCU update status"
+  result:
+    name: "MCU last result"
