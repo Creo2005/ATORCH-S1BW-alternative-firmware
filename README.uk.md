@@ -107,10 +107,12 @@
 Власний код автора в цьому репозиторії поширюється за [GNU GPL v3](LICENSE) або, на ваш вибір, будь-якою пізнішою версією. Copyright (C) 2026 Creo2005.
 
 - Додатковий дозвіл за розділом 7 GPL v3: цей код можна поєднувати із заводською прошивкою ATORCH S1BW та бібліотеками JieLi в ній і поширювати результат; вихідний код тих частин за GPL надавати не потрібно. Прав на саму заводську прошивку це не дає, вона належить виробнику.
+- `esphome/atorch-ha-entities_ota1.yaml` і фото в `esphome/` походять з проєкту 1RandomDev і мають ліцензію GPL v3.
 - Чужі частини мають власні ліцензії: `programmer/reader/lib/deck_tool.py` і `programmer/flasher/lib/` під MIT, шрифт Exo 2 під SIL Open Font License.
 
 ## Подяки
 
+- Модуль Wi-Fi: [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome), автор 1RandomDev, GPL-3.0: як підпаятися до модуля T1-2S, фото плати й основа нашої конфігурації ESPHome
 - Шрифт: Exo 2, [SIL Open Font License](firmware/src/OFL-Exo2.txt)
 - Програматор: [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) і [deck-macropad](https://github.com/vv7r/deck-macropad), MIT
 - [ESPHome](https://esphome.io) і [Home Assistant](https://www.home-assistant.io)

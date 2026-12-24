@@ -9,11 +9,11 @@
 > - Модуль працює **лише від 3,3 В**. Від 5 В він згорить.
 
 > [!NOTE]
-> З'єднання взято з [опису Tuya](https://developer.tuya.com/en/docs/iot/T1-2S-module-datasheet?id=Kcl2d5xjy1rly), команди з [ltchiptool](https://docs.libretiny.eu/docs/flashing/tools/ltchiptool/) 4.15. Крок за кроком на приладі цю інструкцію ще не повторювали.
+> Модуль автора прошито саме так: випаяно з плати, через USB-TTL, зі з'єднаннями з проєкту [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome) автора 1RandomDev. Команди нижче з [ltchiptool](https://docs.libretiny.eu/docs/flashing/tools/ltchiptool/) 4.15, назви контактів з [опису Tuya](https://developer.tuya.com/en/docs/iot/T1-2S-module-datasheet?id=Kcl2d5xjy1rly).
 
 ## Що потрібно
 
-- перехідник USB-UART з логікою 3,3 В, наприклад CP2102, CH340 або FT232
+- перехідник USB-UART (USB-TTL) з логікою 3,3 В, наприклад CP2102, CH340 або FT232
 - стабільне живлення 3,3 В, від 500 мА: модуль бере до 380 мА, багато перехідників стільки не дають
 - паяльник, тонкі дроти
 - ПК з Python 3 і [ESPHome](https://esphome.io)
@@ -21,6 +21,12 @@
 ## 1. Зніміть модуль з плати
 
 Модуль спілкується з процесором тими самими контактами RX1 і TX1, через які його прошивають. На платі процесор заважає прошиванню, тому модуль треба випаяти.
+
+| Модуль (T1-2S-NL) | Де він стоїть на платі, RX1 і TX1 |
+|---|---|
+| ![Модуль T1-2S-NL](t1-2s-module.jpg) | ![RX1 і TX1 на платі](board-top-pins.jpg) |
+
+Фото: [1RandomDev/atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome), GPL-3.0. На них S1BWP з такою самою платою S1-6321-942.
 
 ## 2. Під'єднайте
 
@@ -63,4 +69,10 @@ ltchiptool flash write firmware.uf2
 2. Приберіть дроти й припаяйте модуль назад на плату.
 3. Закрийте корпус. Лише тоді вмикайте прилад у розетку.
 
+Якщо читання обривається з помилками, зменште швидкість: додайте `-b 57600`.
+
 Якщо чип не відповідає: поміняйте місцями RX і TX, перевірте спільну GND і 3,3 В під час запуску модуля, торкніться CEN одразу після запуску команди.
+
+## Подяки
+
+`atorch-ha-entities_ota1.yaml` зроблено на основі [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome) автора 1RandomDev, GPL-3.0, змінено 2026 року для цієї прошивки. З'єднання й фото на цій сторінці теж звідти.

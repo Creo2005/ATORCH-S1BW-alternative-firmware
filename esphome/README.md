@@ -9,11 +9,11 @@ The T1-2S (chip BK7238) is replaced with ESPHome once by wire. Later ESPHome upd
 > - The module works with **3.3 V only**. 5 V destroys it.
 
 > [!NOTE]
-> The wiring is from the [Tuya datasheet](https://developer.tuya.com/en/docs/iot/T1-2S-module-datasheet?id=Kcl2d5xjy1rly), the commands are from [ltchiptool](https://docs.libretiny.eu/docs/flashing/tools/ltchiptool/) 4.15. This guide has not been repeated step by step on the device yet.
+> The author's module was flashed this way: unsoldered from the board, through a USB-TTL adapter, with the connections from [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome) by 1RandomDev. The commands below are from [ltchiptool](https://docs.libretiny.eu/docs/flashing/tools/ltchiptool/) 4.15, pin names from the [Tuya datasheet](https://developer.tuya.com/en/docs/iot/T1-2S-module-datasheet?id=Kcl2d5xjy1rly).
 
 ## What you need
 
-- USB-UART adapter with 3.3 V logic, such as CP2102, CH340 or FT232
+- USB-UART (USB-TTL) adapter with 3.3 V logic, such as CP2102, CH340 or FT232
 - stable 3.3 V supply, 500 mA or more: the module takes up to 380 mA, which many adapters cannot give
 - soldering iron, thin wires
 - PC with Python 3 and [ESPHome](https://esphome.io)
@@ -21,6 +21,12 @@ The T1-2S (chip BK7238) is replaced with ESPHome once by wire. Later ESPHome upd
 ## 1. Take the module off the board
 
 The module talks to the processor over the same RX1 and TX1 pins that are used for flashing. While it is on the board, the processor disturbs the flashing, so unsolder the module.
+
+| The module (T1-2S-NL) | Where it stands on the board, RX1 and TX1 |
+|---|---|
+| ![T1-2S-NL module](t1-2s-module.jpg) | ![RX1 and TX1 on the board](board-top-pins.jpg) |
+
+Photos: [1RandomDev/atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome), GPL-3.0. They show the S1BWP, which has the same board S1-6321-942.
 
 ## 2. Connect
 
@@ -63,4 +69,10 @@ Restart the module with CEN again when the program waits for the chip. With seve
 2. Remove the wires and solder the module back to the board.
 3. Close the case. Only then plug the device into the socket.
 
+If reading stops with errors, use a lower speed: add `-b 57600`.
+
 If the chip does not answer: swap RX and TX, check the common GND and the 3.3 V while the module starts, touch CEN again right after starting the command.
+
+## Credits
+
+`atorch-ha-entities_ota1.yaml` is based on [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome) by 1RandomDev, GPL-3.0, changed in 2026 for this firmware. The connections and photos on this page are from there too.

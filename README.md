@@ -107,10 +107,12 @@ This works on a device that already runs this firmware and an ESPHome module.
 The author's own code in this repository is under the [GNU GPL v3](LICENSE) or, at your option, any later version. Copyright (C) 2026 Creo2005.
 
 - Additional permission under section 7 of the GPL v3: you may combine this code with the factory firmware of the ATORCH S1BW and the JieLi libraries inside it, and share the result; the source of those parts does not have to be provided under the GPL. This gives no rights to the factory firmware itself, which belongs to its manufacturer.
+- `esphome/atorch-ha-entities_ota1.yaml` and the photos in `esphome/` come from the project of 1RandomDev and are under the GPL v3.
 - Third-party parts keep their own licenses: `programmer/reader/lib/deck_tool.py` and `programmer/flasher/lib/` are MIT, the Exo 2 font is under the SIL Open Font License.
 
 ## Credits
 
+- Wi-Fi module: [atorch-s1bwp-esphome](https://github.com/1RandomDev/atorch-s1bwp-esphome) by 1RandomDev, GPL-3.0: how to connect to the T1-2S module, board photos, and the base of our ESPHome configuration
 - Font: Exo 2, [SIL Open Font License](firmware/src/OFL-Exo2.txt)
 - Programmer: [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) and [deck-macropad](https://github.com/vv7r/deck-macropad), MIT
 - [ESPHome](https://esphome.io) and [Home Assistant](https://www.home-assistant.io)

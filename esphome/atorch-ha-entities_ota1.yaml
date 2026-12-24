@@ -1,3 +1,4 @@
+# Based on https://github.com/1RandomDev/atorch-s1bwp-esphome (1RandomDev, GPL-3.0), changed in 2026 for the S1BW firmware.
 substitutions:
   atorch_ha: !secret atorch_ha
 
