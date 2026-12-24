@@ -112,6 +112,7 @@ public class Rec {
     public void excel(OutputStream to, final TimeZone zone) throws IOException {
         flush();
         final Rec sum = open(file);
+        final String readings = Lang.t("Покази", "Readings");
         int sheets = Math.max(1, (sum.count + SHEET - 1) / SHEET);
         final ZipOutputStream z = new ZipOutputStream(new BufferedOutputStream(to, 65536));
         StringBuilder types = new StringBuilder(X + "<Types xmlns=\"" + NS + "package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
@@ -120,7 +121,7 @@ public class Rec {
         StringBuilder book = new StringBuilder(X + "<workbook" + MAIN + " xmlns:r=\"" + REL + "\"><sheets>"), rels = new StringBuilder(X + "<Relationships xmlns=\"" + NS + "package/2006/relationships\">");
         for (int i = 1; i <= sheets + 1; i++) {
             types.append("<Override PartName=\"/xl/worksheets/sheet").append(i).append(".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
-            book.append("<sheet name=\"").append(i == 1 ? "Підсумок" : i == 2 ? "Покази" : "Покази " + (i - 1)).append("\" sheetId=\"").append(i).append("\" r:id=\"rId").append(i).append("\"/>");
+            book.append("<sheet name=\"").append(i == 1 ? Lang.t("Підсумок", "Summary") : i == 2 ? readings : readings + " " + (i - 1)).append("\" sheetId=\"").append(i).append("\" r:id=\"rId").append(i).append("\"/>");
             rels.append("<Relationship Id=\"rId").append(i).append("\" Type=\"" + REL + "/worksheet\" Target=\"worksheets/sheet").append(i).append(".xml\"/>");
         }
         file(z, "[Content_Types].xml", types + "</Types>");
@@ -135,23 +136,23 @@ public class Rec {
             + "<borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"8\">");
         for (int i = 0; i < 8; i++) st.append("<xf numFmtId=\"").append(xf[i]).append("\" fillId=\"").append(i == 1 ? 2 : 0).append("\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\"/>");
         file(z, "xl/styles.xml", st + "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
-        String[] a = {"Початок", "Кінець", "Тривалість", "Енергія, кВт·год", "Середня потужність, Вт", "Найбільша потужність, Вт", "Вартість за лічильником приладу", "Кількість показів"};
+        String[] a = {Lang.t("Початок", "Start"), Lang.t("Кінець", "End"), Lang.t("Тривалість", "Duration"), Lang.t("Енергія, кВт·год", "Energy, kWh"), Lang.t("Середня потужність, Вт", "Average power, W"), Lang.t("Найбільша потужність, Вт", "Highest power, W"), Lang.t("Вартість за лічильником приладу", "Cost by the meter of the device"), Lang.t("Кількість показів", "Number of readings")};
         String[] v = {day(sum.start, zone), day(sum.end, zone), num5((sum.end - sum.start) / 86400000.0), String.format(Locale.ROOT, "%.6f", sum.wh / 1000), num(sum.average()), num(sum.max), num(sum.cost), "" + sum.count};
         int[] f = {2, 2, 7, 4, 3, 3, 3, 5};
-        StringBuilder s = new StringBuilder(X + "<worksheet" + MAIN + " xmlns:r=\"" + REL + "\"><cols><col min=\"1\" max=\"1\" width=\"34\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"21\" customWidth=\"1\"/></cols><sheetData><row r=\"1\">" + text("A1", sum.name.isEmpty() ? "Запис ATORCH S1BW" : sum.name, 6) + "</row>");
+        StringBuilder s = new StringBuilder(X + "<worksheet" + MAIN + " xmlns:r=\"" + REL + "\"><cols><col min=\"1\" max=\"1\" width=\"34\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"21\" customWidth=\"1\"/></cols><sheetData><row r=\"1\">" + text("A1", sum.name.isEmpty() ? Lang.t("Запис ATORCH S1BW", "ATORCH S1BW recording") : sum.name, 6) + "</row>");
         for (int i = 0; i < a.length; i++) s.append("<row r=\"").append(i + 3).append("\">").append(text("A" + (i + 3), a[i], 0)).append(cell("B" + (i + 3), v[i], f[i])).append("</row>");
         file(z, "xl/worksheets/sheet1.xml", s + "</sheetData><drawing r:id=\"rId1\"/></worksheet>");
         file(z, "xl/worksheets/_rels/sheet1.xml.rels", X + "<Relationships xmlns=\"" + NS + "package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" + REL + "/drawing\" Target=\"../drawings/drawing1.xml\"/></Relationships>");
         file(z, "xl/drawings/_rels/drawing1.xml.rels", X + "<Relationships xmlns=\"" + NS + "package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" + REL + "/chart\" Target=\"../charts/chart1.xml\"/></Relationships>");
         file(z, "xl/drawings/drawing1.xml", X + "<xdr:wsDr xmlns:xdr=\"" + NS + "drawingml/2006/spreadsheetDrawing\" xmlns:a=\"" + NS + "drawingml/2006/main\"><xdr:twoCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:colOff>200000</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>16</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>24</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>"
-            + "<xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\"2\" name=\"Потужність\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic><a:graphicData uri=\"" + NS + "drawingml/2006/chart\"><c:chart xmlns:c=\"" + NS + "drawingml/2006/chart\" xmlns:r=\"" + REL + "\" r:id=\"rId1\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>");
+            + "<xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\"2\" name=\"Power\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic><a:graphicData uri=\"" + NS + "drawingml/2006/chart\"><c:chart xmlns:c=\"" + NS + "drawingml/2006/chart\" xmlns:r=\"" + REL + "\" r:id=\"rId1\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>");
         int last = Math.max(2, Math.min(sum.count, SHEET) + 1);
         String axis = "<c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/>";
-        file(z, "xl/charts/chart1.xml", X + "<c:chartSpace xmlns:c=\"" + NS + "drawingml/2006/chart\" xmlns:a=\"" + NS + "drawingml/2006/main\"><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:rPr lang=\"uk-UA\" sz=\"1200\"/><a:t>Потужність, Вт</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title><c:autoTitleDeleted val=\"0\"/><c:plotArea><c:layout/>"
-            + "<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:spPr><a:ln w=\"15875\"><a:solidFill><a:srgbClr val=\"0E7C70\"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val=\"none\"/></c:marker><c:xVal><c:numRef><c:f>'Покази'!$A$2:$A$" + last + "</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>'Покази'!$D$2:$D$" + last + "</c:f></c:numRef></c:yVal><c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>"
+        file(z, "xl/charts/chart1.xml", X + "<c:chartSpace xmlns:c=\"" + NS + "drawingml/2006/chart\" xmlns:a=\"" + NS + "drawingml/2006/main\"><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:rPr lang=\"" + Lang.t("uk-UA", "en-US") + "\" sz=\"1200\"/><a:t>" + Lang.t("Потужність, Вт", "Power, W") + "</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title><c:autoTitleDeleted val=\"0\"/><c:plotArea><c:layout/>"
+            + "<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:spPr><a:ln w=\"15875\"><a:solidFill><a:srgbClr val=\"0E7C70\"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val=\"none\"/></c:marker><c:xVal><c:numRef><c:f>'" + readings + "'!$A$2:$A$" + last + "</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>'" + readings + "'!$D$2:$D$" + last + "</c:f></c:numRef></c:yVal><c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>"
             + "<c:valAx><c:axId val=\"1\"/>" + axis + "<c:axPos val=\"b\"/><c:numFmt formatCode=\"hh:mm\" sourceLinked=\"0\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"low\"/><c:crossAx val=\"2\"/><c:crosses val=\"autoZero\"/></c:valAx>"
             + "<c:valAx><c:axId val=\"2\"/>" + axis + "<c:axPos val=\"l\"/><c:majorGridlines><c:spPr><a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"D9D9D9\"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"1\"/><c:crosses val=\"min\"/></c:valAx></c:plotArea><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart></c:chartSpace>");
-        final String[] h = {"Час", "Напруга, В", "Струм, А", "Потужність, Вт", "Частота, Гц", "Коеф. потужності", "Лічильник, кВт·год", "Вартість за лічильником", "Енергія запису, кВт·год"};
+        final String[] h = {Lang.t("Час", "Time"), Lang.t("Напруга, В", "Voltage, V"), Lang.t("Струм, А", "Current, A"), Lang.t("Потужність, Вт", "Power, W"), Lang.t("Частота, Гц", "Frequency, Hz"), Lang.t("Коеф. потужності", "Power factor"), Lang.t("Лічильник, кВт·год", "Meter, kWh"), Lang.t("Вартість за лічильником", "Cost by the meter"), Lang.t("Енергія запису, кВт·год", "Energy of the recording, kWh")};
         final int[] n = {0};
         final Rec run = new Rec(file);
         Row w = new Row() {
@@ -180,8 +181,9 @@ public class Rec {
         z.flush();
     }
 
-    /** for a check on a PC: file with the recording, xlsx */
+    /** for a check on a PC: file with the recording, xlsx, en for English */
     public static void main(String[] a) throws IOException {
+        Lang.en = a.length > 2 && a[2].equals("en");
         try (OutputStream o = new FileOutputStream(a[1])) { open(new File(a[0])).excel(o, TimeZone.getTimeZone("Europe/Kyiv")); }
     }
 }

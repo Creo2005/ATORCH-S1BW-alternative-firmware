@@ -60,33 +60,33 @@ public class Core {
         if (state == OVER) return;
         if (state == IN) {
             if (asked == 0 && todo.isEmpty() && now - spoken >= 8000) say(3, new byte[0]);
-            if (asked != 0 && now - askedAt > 6000) end(LOST, "Прилад не відповів на команду");
-            else if (now - heard > 12000) end(LOST, "Прилад мовчить");
+            if (asked != 0 && now - askedAt > 6000) end(LOST, Lang.t("Прилад не відповів на команду", "The device did not answer the command"));
+            else if (now - heard > 12000) end(LOST, Lang.t("Прилад мовчить", "The device is silent"));
             return;
         }
         if (state == HELLO && !again && now - started > 2000) { again = true; send(b(1, 1)); }   // what is written in the first moments can be lost
-        if (now - heard > 9000) end(LOST, "Прилад не відповідає");
+        if (now - heard > 9000) end(LOST, Lang.t("Прилад не відповідає", "The device does not answer"));
     }
 
     /** a notification of FFE1 */
     public void notified(byte[] p, long time) {
         now = heard = time;
         if (state == OVER || p.length < 1) return;
-        if (p.length >= 2 && (p[0] & 255) == 0xFF && p[1] == 0x55) { end(OLD_FIRMWARE, "На приладі стара прошивка. Потрібна v1.1.0"); return; }
+        if (p.length >= 2 && (p[0] & 255) == 0xFF && p[1] == 0x55) { end(OLD_FIRMWARE, Lang.t("На приладі стара прошивка. Потрібна v1.1.0", "The device has an old firmware. v1.1.0 is needed")); return; }
         if ((p[0] & 0x80) != 0) { in = new ByteArrayOutputStream(); next = 0; }
-        if (in == null || (p[0] & 63) != next++) { end(LOST, "Зв'язок обірвався"); return; }
+        if (in == null || (p[0] & 63) != next++) { end(LOST, Lang.t("Зв'язок обірвався", "The connection broke")); return; }
         in.write(p, 1, p.length - 1);
         if ((p[0] & 0x40) == 0) return;
         byte[] m = in.toByteArray();
         in = null;
-        try { message(m); } catch (RuntimeException e) { end(LOST, "Незрозуміла відповідь приладу"); }
+        try { message(m); } catch (RuntimeException e) { end(LOST, Lang.t("Незрозуміла відповідь приладу", "The answer of the device is not clear")); }
         tick(time);
     }
 
     private void message(byte[] m) {
         int t = m[0] & 255;
         if (t == 0xFF) { refused(m[1]); return; }
-        if (t == 0x7E) { end(OLD_FIRMWARE, "На приладі стара прошивка. Потрібна v1.1.0"); return; }
+        if (t == 0x7E) { end(OLD_FIRMWARE, Lang.t("На приладі стара прошивка. Потрібна v1.1.0", "The device has an old firmware. v1.1.0 is needed")); return; }
         if (t == 0x30 && state == IN) { opened(m); return; }
         byte[] d = Arrays.copyOfRange(m, 1, m.length);
         if (t == 0x81 && state == HELLO && d.length == 2) {
@@ -98,7 +98,7 @@ public class Core {
                 pkp = x25519(priv, nine);
                 send(cat(b(0x10), pkp));
             } else if (key != null) login();
-            else end(NO_KEY, "Спершу додай телефон");
+            else end(NO_KEY, Lang.t("Спершу додай телефон", "Add the phone first"));
         } else if (t == 0x90 && state == KEYS && d.length == 32) {
             pkd = d;
             round = 0;
@@ -109,10 +109,10 @@ public class Core {
             send(cat(b(0x12, round), np));
         } else if (t == 0x92 && state == NONCE && d.length == 17 && d[0] == round) {
             byte[] nd = Arrays.copyOfRange(d, 1, 17);
-            if (!same(cd, promise(nd, pkd, pkp))) { end(BAD_CODE, "Код не збігся. На екрані вже новий"); return; }
+            if (!same(cd, promise(nd, pkd, pkp))) { end(BAD_CODE, Lang.t("Код не збігся. На екрані вже новий", "The code did not match. There is a new one on the screen")); return; }
             if (++round < 20) { commit(); return; }
             byte[] dh = x25519(priv, pkd);
-            if (same(dh, new byte[32])) { end(LOST, "Прилад не пройшов перевірку"); return; }
+            if (same(dh, new byte[32])) { end(LOST, Lang.t("Прилад не пройшов перевірку", "The device did not pass the check")); return; }
             byte[] k = hkdf(cat(np, nd), dh, cat(s("S1BW-BT pair v1"), pkp, pkd));
             byte[] kc = Arrays.copyOfRange(k, 32, 64), c = b(code >> 24, code >> 16, code >> 8, code);
             cd = Arrays.copyOf(hmac(kc, cat(s("device"), pkp, pkd, c)), 16);
@@ -120,13 +120,13 @@ public class Core {
             state = CONFIRM;
             send(cat(b(0x13), Arrays.copyOf(hmac(kc, cat(s("phone"), pkp, pkd, c)), 16)));
         } else if (t == 0x93 && state == CONFIRM) {
-            if (!same(d, cd)) { end(BAD_CODE, "Прилад не підтвердив код"); return; }
+            if (!same(d, cd)) { end(BAD_CODE, Lang.t("Прилад не підтвердив код", "The device did not confirm the code")); return; }
             key = np;
             out.paired(key);
             login();
         } else if (t == 0xA0 && state == LOGIN && d.length == 32) {
             byte[] sd = Arrays.copyOf(d, 16);
-            if (!same(Arrays.copyOfRange(d, 16, 32), Arrays.copyOf(hmac(key, cat(s("device"), sp, sd)), 16))) { end(NO_KEY, "Прилад не знає цього телефону. Додай його знову"); return; }
+            if (!same(Arrays.copyOfRange(d, 16, 32), Arrays.copyOf(hmac(key, cat(s("device"), sp, sd)), 16))) { end(NO_KEY, Lang.t("Прилад не знає цього телефону. Додай його знову", "The device does not know this phone. Add it again")); return; }
             byte[] k = hkdf(cat(sp, sd), key, s("S1BW-BT session v1"));
             tx = Arrays.copyOf(k, 32);
             rx = Arrays.copyOfRange(k, 32, 64);
@@ -135,17 +135,17 @@ public class Core {
             spoken = now;
             send(cat(b(0x21), Arrays.copyOf(hmac(key, cat(s("phone"), sd, sp)), 16)));
             out.entered();
-        } else end(LOST, "Неочікувана відповідь приладу");
+        } else end(LOST, Lang.t("Неочікувана відповідь приладу", "Unexpected answer of the device"));
     }
 
     private void refused(int e) {
-        if (e == 2) end(NO_KEY, "На приладі телефон забуто. Додай його знову");
-        else if (e == 3) end(WINDOW_CLOSED, "На приладі закрите вікно «Додати телефон»");
-        else if (e == 4) end(BAD_CODE, "Код не збігся. На екрані вже новий");
-        else if (e == 5 && code >= 0) end(BAD_CODE, "Код не підійшов. Спробуй новий з екрана");
-        else if (e == 5 && state == LOGIN) end(NO_KEY, "Прилад не знає цього телефону. Додай його знову");
-        else if (e == 7) end(WINDOW_OPEN, "На приладі відкрите «Додати телефон». Закрий його або введи код");
-        else end(LOST, "Прилад розірвав зв'язок");
+        if (e == 2) end(NO_KEY, Lang.t("На приладі телефон забуто. Додай його знову", "The device has forgotten the phone. Add it again"));
+        else if (e == 3) end(WINDOW_CLOSED, Lang.t("На приладі закрите вікно «Додати телефон»", "The window “Add phone” is closed on the device"));
+        else if (e == 4) end(BAD_CODE, Lang.t("Код не збігся. На екрані вже новий", "The code did not match. There is a new one on the screen"));
+        else if (e == 5 && code >= 0) end(BAD_CODE, Lang.t("Код не підійшов. Спробуй новий з екрана", "The code is wrong. Try the new one from the screen"));
+        else if (e == 5 && state == LOGIN) end(NO_KEY, Lang.t("Прилад не знає цього телефону. Додай його знову", "The device does not know this phone. Add it again"));
+        else if (e == 7) end(WINDOW_OPEN, Lang.t("На приладі відкрите «Додати телефон». Закрий його або введи код", "“Add phone” is open on the device. Close it or enter the code"));
+        else end(LOST, Lang.t("Прилад розірвав зв'язок", "The device closed the connection"));
     }
 
     private void login() {
@@ -189,7 +189,7 @@ public class Core {
     private void opened(byte[] m) {
         byte[] head = Arrays.copyOf(m, 5), ct = Arrays.copyOfRange(m, 5, m.length - 16);
         int n = (m[1] & 255) << 24 | (m[2] & 255) << 16 | (m[3] & 255) << 8 | m[4] & 255;
-        if (n != got || !same(tag(rx, n, head, ct), Arrays.copyOfRange(m, m.length - 16, m.length))) { end(LOST, "Повідомлення не пройшло перевірку"); return; }
+        if (n != got || !same(tag(rx, n, head, ct), Arrays.copyOfRange(m, m.length - 16, m.length))) { end(LOST, Lang.t("Повідомлення не пройшло перевірку", "A message did not pass the check")); return; }
         byte[] d = crypt(rx, n, ct);
         got++;
         if (d[0] == (byte) 0x81) {

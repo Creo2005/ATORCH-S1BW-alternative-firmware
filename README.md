@@ -13,9 +13,11 @@ Modified firmware for the **ATORCH S1BW** energy meter socket: new screens in Uk
 | Clock | DS1302 (optional) |
 | Original ATORCH firmware needed before the first flashing | version **V220** (other versions are not supported) |
 
+![Android app in English](doc/app_en.png)
+
 ![Screens of the device in English](doc/screens_en.png)
 
-The screens above are drawn by the firmware itself in an emulator.
+The readings in the pictures are made up; the device screens are drawn by the firmware itself in an emulator.
 
 > [!WARNING]
 > - The device is connected to **230 V**. Never connect a programmer or a PC while it is plugged into the mains.
@@ -27,7 +29,7 @@ The screens above are drawn by the firmware itself in an emulator.
 - New screens and menu, Ukrainian and English.
 - Protection by voltage, current and power; timers, cycle, smart power off; single, tiered and day/night tariffs.
 - Bluetooth: one paired phone, added with a code from the screen. The exchange is encrypted, other phones get nothing. Details: [PROTOCOL.md](doc/PROTOCOL.md) (Ukrainian).
-- Android app (Android 8 or newer, **interface in Ukrainian only** for now): readings, all settings, automation, recording to a file for Excel.
+- Android app (Android 8 or newer, English and Ukrainian): readings, all settings, automation, recording to a file for Excel. It follows the language of the phone; to change it, open Settings, **App language**.
 - Home Assistant: readings, settings, recording and a chart, firmware update over Wi-Fi.
 
 ## Download
