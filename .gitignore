@@ -21,7 +21,7 @@ __pycache__/
 programmer/**/*.bin
 programmer/reader/lib/dump/
 programmer/reader/proshyvka/
-programmer/writer/data/
-programmer/writer/lib/
-programmer/writer/kopii/
 zhurnal.txt
+programmer/flasher/data/
+programmer/flasher/backups/
+programmer/flasher/log.txt

@@ -11,11 +11,11 @@ Modified firmware for the **ATORCH S1BW** energy meter socket: new screens in Uk
 | Meter | BL0942 |
 | Wi-Fi module | T1-2S, runs ESPHome |
 | Clock | DS1302 (optional) |
-| Factory firmware it is made from | **V220** |
+| Original ATORCH firmware needed before the first flashing | version **V220** (other versions are not supported) |
 
-![Android app](doc/app.png)
+![Screens of the device in English](doc/screens_en.png)
 
-![Device menu](doc/menu.png)
+The screens above are drawn by the firmware itself in an emulator.
 
 > [!WARNING]
 > - The device is connected to **230 V**. Never connect a programmer or a PC while it is plugged into the mains.
@@ -27,7 +27,7 @@ Modified firmware for the **ATORCH S1BW** energy meter socket: new screens in Uk
 - New screens and menu, Ukrainian and English.
 - Protection by voltage, current and power; timers, cycle, smart power off; single, tiered and day/night tariffs.
 - Bluetooth: one paired phone, added with a code from the screen. The exchange is encrypted, other phones get nothing. Details: [PROTOCOL.md](doc/PROTOCOL.md) (Ukrainian).
-- Android app (Android 8 or newer): readings, all settings, automation, recording to a file for Excel.
+- Android app (Android 8 or newer, **interface in Ukrainian only** for now): readings, all settings, automation, recording to a file for Excel.
 - Home Assistant: readings, settings, recording and a chart, firmware update over Wi-Fi.
 
 ## Download
@@ -40,12 +40,39 @@ The ready firmware for updating over Wi-Fi (`_ota.bin`) and the Android app (`.a
 |---|---|
 | `firmware/` | source of the changes and the build script |
 | `android/` | source of the Android app |
-| `esphome/` | components and configuration for the T1-2S module |
+| `esphome/` | [how to flash the Wi-Fi module](esphome/README.md), components and configuration |
 | `home-assistant/` | integration and dashboard cards |
-| [`programmer/`](programmer/README.md) | USB programmer: schematic, photos, RP2040 firmware, reading program |
+| [`programmer/`](programmer/README.md) | USB programmer: schematic, photos, RP2040 firmware, the flasher program for the PC |
 | `doc/` | Bluetooth protocol, pictures |
 
 Chip backups, the untouched factory firmware, the JieLi compiler and the app signing key are **not** here.
+
+## First flashing
+
+Two chips are flashed separately. Unplug the device from the 230 V socket first.
+
+### 1. Processor: with the programmer
+
+| Programmer | Connected to the device |
+|---|---|
+| <img src="programmer/hardware/programmer_front.jpg" width="330" alt="Programmer"> | <img src="programmer/hardware/connected.jpg" width="330" alt="Programmer connected to the ATORCH board"> |
+
+1. Build the programmer and solder four wires to the device: [schematic, wiring and photos](programmer/README.md).
+2. Start the [flasher program](programmer/README.md#flashing-the-processor) on the PC. It shows when to press the button and when to switch the extension lead on.
+3. Make a **backup** first, then write the `_ota.bin` file from [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases).
+
+![Flasher program](programmer/flasher/doc/lead.png)
+
+> [!NOTE]
+> The flasher program is new. It was tested on a simulated chip, **not yet on real hardware**. On the author's device the first write was done by wire with an earlier program and early test builds.
+
+### 2. Wi-Fi module: with a USB-UART adapter
+
+Needed for Home Assistant and for updates over Wi-Fi. See [how to flash the T1-2S module](esphome/README.md).
+
+### Going back
+
+The flasher program can write your own backup back. Returning from v1.1.0 to the factory firmware has not been tried on hardware. Going from V220 straight to this firmware over Wi-Fi worked only in an emulator (with v1.0.0).
 
 ## Building the firmware
 
@@ -66,12 +93,6 @@ This works on a device that already runs this firmware and an ESPHome module.
 3. Add the cards `type: custom:atorch-plot` and `type: custom:atorch-firmware`.
 4. Choose the `_ota.bin` file from [Releases](https://github.com/Creo2005/ATORCH-S1BW-alternative-firmware/releases) in the firmware card. On the device: relay OFF, mode Controlled, countdown 0. Then **Allow update** and **Update firmware**.
 
-## First flashing and going back
-
-- On the author's device the first write was done by wire, with early test builds. There is no ready wired writer for v1.1.0, see [programmer](programmer/README.md).
-- Going from the factory V220 straight to this firmware over Wi-Fi worked only in an emulator (with v1.0.0). It has not been tried on hardware.
-- Returning from v1.1.0 to the factory firmware has not been tried either. Keep the backup of your chip.
-
 ## Known issues
 
 - The temperature is shown in millivolts: the conversion to °C for this chip is unknown.
@@ -86,7 +107,7 @@ This works on a device that already runs this firmware and an ESPHome module.
 The author's own code in this repository is under the [GNU GPL v3](LICENSE) or, at your option, any later version. Copyright (C) 2026 Creo2005.
 
 - Additional permission under section 7 of the GPL v3: you may combine this code with the factory firmware of the ATORCH S1BW and the JieLi libraries inside it, and share the result; the source of those parts does not have to be provided under the GPL. This gives no rights to the factory firmware itself, which belongs to its manufacturer.
-- Third-party parts keep their own licenses: `programmer/reader/lib/deck_tool.py` is MIT, the Exo 2 font is under the SIL Open Font License.
+- Third-party parts keep their own licenses: `programmer/reader/lib/deck_tool.py` and `programmer/flasher/lib/` are MIT, the Exo 2 font is under the SIL Open Font License.
 
 ## Credits
 

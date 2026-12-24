@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" font-family="Arial, sans-serif" font-size="18">
+<rect width="860" height="400" fill="#fff"/>
+<g fill="#f4f6f8" stroke="#333" stroke-width="2"><rect x="30" y="90" width="200" height="230" rx="8"/><rect x="600" y="40" width="230" height="330" rx="8"/><rect x="310" y="22" width="200" height="66" rx="8"/></g>
+<g text-anchor="middle" font-weight="bold"><text x="130" y="125">USB-UART</text><text x="130" y="147" font-weight="normal" font-size="15">3.3 V logic</text><text x="715" y="72">T1-2S (BK7238)</text><text x="410" y="50">3.3 V supply</text><text x="410" y="73" font-weight="normal" font-size="15">500 mA or more</text></g>
+<g fill="none" stroke-width="4"><path d="M510 45H555V110H600" stroke="#e00000"/><path d="M230 185H600" stroke="#00862b"/><path d="M230 235H600" stroke="#0050d8"/><path d="M230 290H600" stroke="#000"/><path d="M370 88V290" stroke="#000"/><path d="M600 340H530V327M530 303V290" stroke="#e07000"/></g>
+<circle cx="370" cy="290" r="6"/><circle cx="530" cy="290" r="6"/>
+<path d="M530 327L545 306" stroke="#e07000" stroke-width="4"/>
+<g><text x="222" y="191" text-anchor="end">TX</text><text x="222" y="241" text-anchor="end">RX</text><text x="222" y="296" text-anchor="end">GND</text><text x="612" y="116">3V3</text><text x="612" y="191">RX1 (P10)</text><text x="612" y="241">TX1 (P11)</text><text x="612" y="296">GND</text><text x="612" y="346">CEN (reset)</text></g>
+<text x="352" y="350" font-size="15" fill="#a85500">short to GND for a</text><text x="352" y="369" font-size="15" fill="#a85500">moment to restart</text>
+<text x="450" y="112" font-size="15" fill="#e00000">3.3 V only</text>
+</svg>

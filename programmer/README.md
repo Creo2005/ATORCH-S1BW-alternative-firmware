@@ -25,31 +25,58 @@ An RP2040 board sends the JieLi USB key (`0x16EF`) on D+/D−. The chip then sta
 | 4 | D− | USB D−, and GP2 through 100 Ω |
 | 5 | D+ | USB D+, and GP3 through 100 Ω |
 
-The button is between GP4 and GND. The V pin of the USB Type-C board stays open. Wiring on a 10×24 perfboard, with labels in Ukrainian: [top](hardware/wiring_top_uk.png), [solder side](hardware/wiring_bottom_uk.png).
+The button is between GP4 and GND. The V pin of the USB Type-C board stays open.
+
+Wiring on a 10×24 perfboard. Solder by the right picture, check by the left one.
+
+| Top view | Solder side |
+|---|---|
+| ![Top view](hardware/wiring_top_en.png) | ![Solder side](hardware/wiring_bottom_en.png) |
 
 ## Parts
 
 RP2040 Pro Micro, USB Type-C board with D+/D−, isolated 5 V supply (HLK-PM01), two 100 Ω resistors, a button, a switched extension lead for the supply.
 
-## Reading the chip
+## Flashing the processor
 
-This was done on the real device on 15 December 2026: two full reads of 1024 KB were equal. The program only reads, its write and erase commands are blocked. It runs on Windows with Python 3 and speaks Ukrainian.
+`flasher/` is a Windows program with a guided window. It makes a backup, writes the firmware and can restore the backup.
 
-1. Hold BOOT on the RP2040, press RESET, copy `rp2040/RP2040_v0.4.uf2` to the disk that appears. The source is in the same folder.
-2. Install the libraries: `pip install pyserial crcmod`. In `reader/lib/` run:
-   ```
-   git clone https://github.com/kagaimiq/jl-uboot-tool dump/jl-uboot-tool
-   ```
-   Revision used: `adb3f18889e88ac512ce0a3c4d8cc3d3cb30696a`.
-3. Start `reader/READ_ATORCH.bat` and follow the window: supply off, press the white button, switch the supply on within 30 seconds.
-4. The backup is saved in `reader/proshyvka/`. Keep it: it is the only way back to your factory firmware.
+> [!NOTE]
+> Tested on a simulated chip only: writing, restoring, a lost link at several points, wrong files. **Not yet tried on real hardware.** The way of connecting and reading is the same as in the older reading program, which was used on the real device.
 
-## Writing: source only
+**Prepare once**
 
-`writer/` is the source of the program that wrote our early test builds by wire. It does **not** run as it is: the images it needs contain factory firmware and are not published. It accepts only those images, and **v1.1.0 has never been written with it**. Use it as an example, not as a ready tool.
+1. Hold BOOT on the RP2040 board, press RESET, copy `rp2040/RP2040_v0.4.uf2` to the disk that appears. The source is in the same folder.
+2. Install [Python 3](https://www.python.org) and tick "Add python.exe to PATH".
+3. Connect the programmer to the unplugged ATORCH, both USB cables to the PC, and the supply to a switched extension lead that is **off**.
+
+**Flash**
+
+1. Start `flasher/START.bat`. The first time it installs `pyserial` and downloads the USB loader for this chip (`bd19loader.bin`) from jl-uboot-tool.
+2. Press **1. BACKUP** and do what the window says. What you have to touch is yellow:
+
+| Press the white button | Switch the extension lead on | Wait |
+|---|---|---|
+| ![Press the button](flasher/doc/button.png) | ![Lead on](flasher/doc/lead.png) | ![Writing](flasher/doc/writing.png) |
+
+3. Copy the file from `flasher/backups/` to a safe place. It is the only way back to your factory firmware. It holds data of your device, do not give it to others.
+4. Switch the lead off. Press **2. WRITE FIRMWARE** and choose the `_ota.bin` file from Releases. The steps with the button and the lead are the same.
+5. Do not switch the lead off until **DONE!** appears.
+
+If the chip does not answer, the program tries again and alternates two ways: with the cable in the USB Type-C board, and with the cable plugged in only when it asks.
+
+If the link is lost while writing, the firmware in the chip is incomplete. The factory loader is not touched, so start the same operation again.
+
+**What it checks:** the chip key and flash type; two equal reads; that the firmware in the chip is V220 or this project; that a restored backup is from the same device. Only the program area is written, every block is read back, and the whole chip is read again at the end. Settings are not touched.
+
+Test without hardware: `python flasher/test_chip.py firmware_ota.bin your_backup.bin`.
+
+## The older reading program
+
+`reader/` only reads the chip, its write and erase commands are blocked. Its interface is Ukrainian. It was used on the real device on 15 December 2026: two full reads of 1024 KB were equal. It needs `pip install pyserial crcmod` and, in `reader/lib/`, `git clone https://github.com/kagaimiq/jl-uboot-tool dump/jl-uboot-tool` (revision `adb3f18889e88ac512ce0a3c4d8cc3d3cb30696a`). Start `reader/READ_ATORCH.bat`; the backup is saved in `reader/proshyvka/`.
 
 ## Credits
 
-- [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) by kagaimiq, MIT
+- [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) by kagaimiq, MIT: `flasher/lib/`
 - [deck-macropad](https://github.com/vv7r/deck-macropad), MIT: `reader/lib/deck_tool.py` and the way of sending the key
 - pyserial (BSD), crcmod (MIT), Raspberry Pi Pico SDK (BSD)
